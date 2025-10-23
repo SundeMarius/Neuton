@@ -26,6 +26,14 @@ impl SceneStack {
         Self::default()
     }
 
+    /// Create a new SceneStack from a vector of scenes. Last scene is the active scene.
+    pub fn from(mut scenes: Vec<Box<dyn Scene>>) -> Self {
+        if let Some(last_scene) = scenes.last_mut() {
+            last_scene.on_enter();
+        }
+        Self { scenes }
+    }
+
     /// Push a new scene onto the stack.
     pub fn push_scene(&mut self, mut scene: Box<dyn Scene>) {
         if let Some(current_scene) = self.scenes.last_mut() {

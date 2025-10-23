@@ -46,5 +46,5 @@ fn main() -> NeutonResult<()> {
 
     init_logger(config.log_directory.as_deref())?;
 
-    Application::new(config, MyApp::new())?.run()
+    Application::new(config)?.run(&mut MyApp::new())
 }

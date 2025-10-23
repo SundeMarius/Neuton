@@ -8,7 +8,7 @@ impl Scene for MainMenu {
     fn on_event(&mut self, _event: &Event) {}
 
     fn on_render(&mut self, canvas: &mut Canvas<Window>) {
-       canvas.set_draw_color(Color::GRAY); 
+        canvas.set_draw_color(Color::GRAY);
     }
 }
 
@@ -20,7 +20,7 @@ impl Scene for GameScene {
     fn on_event(&mut self, _event: &Event) {}
 
     fn on_render(&mut self, canvas: &mut Canvas<Window>) {
-       canvas.set_draw_color(Color::GREEN); 
+        canvas.set_draw_color(Color::GREEN);
     }
 }
 
@@ -86,5 +86,5 @@ fn main() -> NeutonResult<()> {
 
     init_logger(config.log_directory.as_deref())?;
 
-    Application::new(config, App::new())?.run()
+    Application::new(config)?.run(&mut App::new())
 }

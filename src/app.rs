@@ -28,22 +28,21 @@ pub struct AppConfig {
 }
 
 /// Main application struct. Owns the SDL context, window, and user logic.
-pub struct Application<B: AppBehavior> {
+pub struct Application {
     /// The application configuration.
     pub config: AppConfig,
     /// The user-defined behavior implementation.
-    pub behavior: B,
     sdl_context: sdl2::Sdl,
     canvas: Canvas<Window>,
     frame_rate: f64,
 }
 
-impl<B: AppBehavior> Application<B> {
+impl Application {
     /// Create a new application with the given configuration and behavior.
     ///
     /// # Errors
     /// Returns an error if SDL2, the logger or the window/canvas cannot be initialized.
-    pub fn new(config: AppConfig, behavior: B) -> NeutonResult<Self> {
+    pub fn new(config: AppConfig) -> NeutonResult<Self> {
         let sdl_context = sdl2::init().map_err(|e| NeutonError::Sdl2Error(e.to_string()))?;
         let video_subsystem = sdl_context
             .video()
@@ -72,11 +71,10 @@ impl<B: AppBehavior> Application<B> {
             .build()
             .map_err(|e| NeutonError::CanvasError(e.to_string()))?;
 
-        log!(info, "'{}' initialized!", config.app_name);
+        log!(info, "'{}' started!", config.app_name);
 
         Ok(Self {
             config,
-            behavior,
             sdl_context,
             canvas,
             frame_rate: 0.0,
@@ -87,13 +85,11 @@ impl<B: AppBehavior> Application<B> {
     ///
     /// Handles events, updates, and rendering. Calls user hooks each frame.
     /// Returns when the window is closed or Escape is pressed.
-    pub fn run(mut self) -> NeutonResult<()> {
+    pub fn run(mut self, behavior: &mut impl AppBehavior) -> NeutonResult<()> {
         let mut event_pump = self
             .sdl_context
             .event_pump()
             .map_err(|e| NeutonError::Sdl2Error(e.to_string()))?;
-
-        log!(info, "Running '{}'", self.config.app_name);
 
         let mut last_frame = Instant::now();
 
@@ -110,17 +106,19 @@ impl<B: AppBehavior> Application<B> {
                 if Self::should_quit(&event) {
                     break 'running;
                 }
-                self.behavior.on_event(&event);
+                behavior.on_event(&event);
             }
 
             // Update & Render
-            self.behavior.on_update(dt);
+            behavior.on_update(dt);
             self.canvas.clear();
-            self.behavior.on_render(&mut self.canvas);
+            behavior.on_render(&mut self.canvas);
             self.canvas.present();
 
             // Framerate limiting
-            if !self.config.vsync && let Some(max_fps) = self.config.max_fps {
+            if !self.config.vsync
+                && let Some(max_fps) = self.config.max_fps
+            {
                 let target_frame_time = Duration::from_secs_f64(1.0 / max_fps.max(1) as f64);
                 let elapsed = frame_start.elapsed();
                 if elapsed < target_frame_time {
