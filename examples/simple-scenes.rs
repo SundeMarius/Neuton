@@ -78,7 +78,7 @@ fn main() -> NeutonResult<()> {
         app_name: "Simple Scenes Example".to_string(),
         window_width: 800,
         window_height: 600,
-        fullscreen: false,
+        fullscreen: true,
         vsync: true,
         max_fps: None,
         log_directory: None,

@@ -12,5 +12,6 @@ pub trait AppBehavior {
     fn on_event(&mut self, event: &Event);
 
     /// Render the application state to the canvas.
-    fn on_render(&mut self, canvas: &mut Canvas<Window>);
+    /// `frame_rate` is the most recent frames-per-second computed by the Application.
+    fn on_render(&mut self, canvas: &mut Canvas<Window>, frame_rate: f64);
 }

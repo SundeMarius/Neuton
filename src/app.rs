@@ -1,6 +1,9 @@
 use crate::behavior::AppBehavior;
 use crate::error::{NeutonError, NeutonResult};
 use crate::log;
+use sdl2::render::TextureCreator;
+use sdl2::ttf;
+use sdl2::video::WindowContext;
 use sdl2::{event::Event, render::Canvas, video::Window};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -34,6 +37,8 @@ pub struct Application {
     /// The user-defined behavior implementation.
     sdl_context: sdl2::Sdl,
     canvas: Canvas<Window>,
+    texture_creator: TextureCreator<WindowContext>,
+    ttf_context: Option<ttf::Sdl2TtfContext>, // added: optional TTF context
     frame_rate: f64,
 }
 
@@ -71,12 +76,28 @@ impl Application {
             .build()
             .map_err(|e| NeutonError::CanvasError(e.to_string()))?;
 
+        let texture_creator = canvas.texture_creator();
+
+        // Try to initialize TTF once and store the context. Non-fatal: store None on failure.
+        let ttf_context = match ttf::init() {
+            Ok(ctx) => {
+                log!(info, "SDL_ttf initialized.");
+                Some(ctx)
+            }
+            Err(e) => {
+                log!(warn, "Failed to init SDL_ttf: {}", e);
+                None
+            }
+        };
+
         log!(info, "'{}' started!", config.app_name);
 
         Ok(Self {
             config,
             sdl_context,
             canvas,
+            texture_creator,
+            ttf_context,
             frame_rate: 0.0,
         })
     }
@@ -112,7 +133,7 @@ impl Application {
             // Update & Render
             behavior.on_update(dt);
             self.canvas.clear();
-            behavior.on_render(&mut self.canvas);
+            behavior.on_render(&mut self.canvas, self.frame_rate);
             self.canvas.present();
 
             // Framerate limiting
@@ -144,6 +165,16 @@ impl Application {
     /// Get the most recent frame rate (frames per second).
     pub fn frame_rate(&self) -> f64 {
         self.frame_rate
+    }
+
+    /// Get a reference to the TextureCreator owned by the application.
+    pub fn texture_creator(&self) -> &TextureCreator<WindowContext> {
+        &self.texture_creator
+    }
+
+    /// Get a reference to the initialized TTF context if available.
+    pub fn ttf_context(&self) -> Option<&ttf::Sdl2TtfContext> {
+        self.ttf_context.as_ref()
     }
 
     /// Helper to check if an event should quit the app.
